@@ -1,10 +1,11 @@
 import os
 from dotenv import load_dotenv
+from evoagentx import workflow
 from evoagentx.models import GoogleLLMConfig,GoogleLLM,LiteLLMConfig,LiteLLM
 from evoagentx.workflow import WorkFlowGenerator, WorkFlowGraph ,WorkFlow 
 from evoagentx.agents import AgentManager
 from evoagentx.actions.code_extraction import CodeExtractor
-from evoagentx.actions.code_verification import CodeGenerator
+from evoagentx.actions.code_verification import CodeVerification
 from evoagentx.core.module_utils import extract_code_blocks
 
 load_dotenv()
@@ -28,5 +29,28 @@ def main():
 
     agent_manager = AgentManager(llm=llm)
 
-    
+    agent_manager.add_agents_from_workflow(workflow_graph=workflow_graph,llm_config=google_llm_config)
+    output=workflow.execute()
+
+    verification_llm_config = GoogleLLMConfig(
+    api_key=google_api_key,
+    model_name=google_model_name,
+    stream=True,
+    max_tokens=2048,
+    output_format="json",
+    output_response=True
+        
+        )
+
+    verification_llm = GoogleLLM(config=verification_llm_config)
+
+    code_verifier= CodeVerification()
+
+    output=code_verifier.execute(
+        llm=verification_llm,
+        inputs={
+            "goal": goal,
+            "code": output,
+        }
+    ).verified_code
 
